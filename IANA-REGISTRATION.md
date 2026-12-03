@@ -146,7 +146,7 @@ Published specification:
    Dedicated to the public domain under CC0 1.0, so it may be implemented,
    quoted, or embedded by anyone.
 
-Application Usage:
+Applications which use this media:
    Slipcase, a desktop application for Linux, macOS, and Windows that opens a
    container, presents its flyleaf as an editable tree, and hands the content
    file to the system handler registered for it.
