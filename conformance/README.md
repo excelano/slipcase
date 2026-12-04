@@ -19,8 +19,8 @@ After writing, the generator holds every `accept` and `out-of-scope` case to
 is not conformant is the corpus lying about the specification, which is worse
 than having no corpus.
 
-`cases/` is generated and is not committed. Every container is deterministic —
-fixed timestamps, no randomness — so regenerating an unchanged case reproduces
+`cases/` is generated and is not committed. Every container is deterministic
+(fixed timestamps, no randomness), so regenerating an unchanged case reproduces
 it byte for byte.
 
 ## This corpus is not normative
@@ -41,9 +41,9 @@ says, not to say anything of its own.
 ## What this cannot test
 
 Section 2 states properties of a container, so each case is a file plus an
-expected verdict. Section 3 states requirements on programs — preserving unknown
+expected verdict. Section 3 states requirements on programs (preserving unknown
 keys, what extraction writes and where, refusing to sanitize a bad
-`content.file`, escaping a name before displaying it — and no sample file can
+`content.file`, escaping a name before displaying it), and no sample file can
 test those.
 
 Some of §3 is reachable anyway, by handing an implementation a container and
@@ -59,7 +59,7 @@ requires on the flyleaf belongs to the implementation, so no expected
 verdict can depend on it: a reader that answers `undetermined` for a container
 larger than its own limit is obeying §6, and the same file would have to be
 `accept` for a reader with a larger one. `accept/flyleaf-high-compression-ratio`
-tests the part that does not vary — that a high ratio alone is not grounds to
+tests the part that does not vary: that a high ratio alone is not grounds to
 refuse.
 
 ## Containers worth knowing about
