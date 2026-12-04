@@ -1,4 +1,4 @@
-# Slipcase — Design Document
+# Slipcase Design Document
 
 `SPEC.md` states the rules. This document says why each one is drawn where it is,
 and what was considered and rejected. Nothing here is normative: where the two
@@ -15,7 +15,7 @@ subject.
 ## 1. What this is about
 
 `README.md` states what Slipcase is and the problem it addresses: most files have
-nowhere to put metadata, and the usual answers — filenames, sidecars, a database —
+nowhere to put metadata, and the usual answers (filenames, sidecars, a database)
 each fail as soon as the file moves. This document assumes that framing and takes
 up where it leaves off.
 
@@ -60,7 +60,7 @@ in a sentence has to justify itself hard.
 
 ## 3. Why the format is the way it is
 
-### 3.1 Container structure — SPEC §2.1, §2.3, §2.5
+### 3.1 Container structure (SPEC §2.1, §2.3, §2.5)
 
 **Why `content.file` is a plain filename.** A content file is one file, not a path into
 a tree, and a name that cannot express a path cannot express a traversal. The
@@ -70,11 +70,11 @@ characters are excluded because no filesystem accepts them, and a NUL is a
 familiar way to make a name end early in one component of a system and not in
 another.
 
-Banning the sequence `..` wherever it appears would need exceptions — `a..b` is
-a name and not a traversal — and the rule would stop being one rule.
+Banning the sequence `..` wherever it appears would need exceptions (`a..b` is
+a name and not a traversal), and the rule would stop being one rule.
 
-Windows device names — `CON`, `NUL`, `COM1`, and names ending in a space or a dot
-— stay legal. They are unwritable on one platform and ordinary on every other, and
+Windows device names (`CON`, `NUL`, `COM1`, and names ending in a space or a dot)
+stay legal. They are unwritable on one platform and ordinary on every other, and
 a rule about traversal should not acquire a table of one operating system's
 reserved words. An implementation that cannot write the name it was given has a
 problem to report, not a name to change.
@@ -108,8 +108,8 @@ way, reporting the disagreement and continuing with the central directory name.
 **Why the recorded offsets are taken from the start of the file.** A ZIP's end of
 central directory record says where the central directory begins, and that number
 is an offset from the start of the archive rather than from the start of the file.
-Where something has been put in front of the archive — a self-extracting stub,
-usually — the two differ, and mainstream implementations recover by measuring the
+Where something has been put in front of the archive, usually a self-extracting
+stub, the two differ, and mainstream implementations recover by measuring the
 discrepancy and adding it to every offset they read. Info-ZIP does this, Python's
 `zipfile` does this, and so does the Rust `zip` crate.
 
@@ -130,7 +130,7 @@ extension of its own, not a document smuggled inside another.
 **Why the record must also end the file, and count its members once.** The rule
 above covers the two obvious shapes, and three more live in the same record, each
 demonstrated against the reference implementation. Its end of central directory record carries two entry
-counts — records on this disk, records in total — which every writer sets equal
+counts (records on this disk and records in total), which every writer sets equal
 and which that implementation and its ZIP dependency read from *different* fields;
 declaring three and two hid a duplicate content file behind a conformant verdict. Its
 comment length can be made to run past the end of the file, so that a reader
@@ -140,7 +140,7 @@ sentinel decides which of two records a reader believes.
 
 None of the three is a disagreement about what the file means. Each is a
 disagreement about which bytes the file *is*, and every one of them ends with two
-conforming readers holding the same file and naming different content files — which is
+conforming readers holding the same file and naming different content files, which is
 what §2.1 already refused for duplicate member names and for two archives in one
 file, arriving a third time through a smaller door. So the record is required to
 be internally consistent rather than merely present, and a reader is spared
@@ -171,10 +171,10 @@ format never cared about. A zero-byte content file is valid for the same reason:
 empty file is a file, and someone would otherwise guess it was not.
 
 **Why no magic bytes.** The extension and media type live outside the container.
-The alternative — a `mimetype` member stored uncompressed at a known offset — is
+The alternative, a `mimetype` member stored uncompressed at a known offset, is
 examined and rejected in §5.
 
-### 3.2 The flyleaf — SPEC §2.2, §2.4
+### 3.2 The flyleaf (SPEC §2.2, §2.4)
 
 **Why it is mandatory, and why its name is fixed.** There is no such thing as a
 Slipcase container without a flyleaf. The fixed name is what makes the content file
@@ -273,7 +273,7 @@ make every future container retroactively broken by every reader written today.
 **Why the number implies no compatibility, at any level.** Every substantive
 revision is one an older implementation may be unable to absorb, whether it
 relaxes a rule, tightens one, or adds a required key. The one category that would
-be safe — new optional keys and members — needs no version change at all, since
+be safe (new optional keys and members) needs no version change at all, since
 SPEC §3 already requires unknown ones to be preserved.
 
 **Why any additional key is permitted, permanently.** This is the format's
@@ -301,13 +301,13 @@ The consequence is that containers from producers who never agreed on a vocabula
 will carry `title`, `Title`, and `doc_title` side by side. That is a vocabulary
 problem with a vocabulary fix, and it is not the container's to solve.
 
-### 3.3 Nesting — SPEC §2.3
+### 3.3 Nesting (SPEC §2.3)
 
 Defining a meaning for nesting would mean defining aggregation, which §5
 rejects. Prohibiting it would be a rule with nothing behind it, since a
 container inside a container is a content file like any other.
 
-### 3.4 The naming convention — SPEC Appendix B
+### 3.4 The naming convention (SPEC Appendix B)
 
 The pattern is `.gz`, `.zst`, and `.gpg`: a suffix appended to a name that keeps
 its own. It was adopted rather than invented, so the awkward cases were already
@@ -318,7 +318,7 @@ It stays a convention rather than a rule because enforcing it would buy nothing.
 `content.file` is the only authority on what the content file is called, and a reader
 that fell back to the container's own name would be guessing.
 
-### 3.5 The media type — SPEC §4
+### 3.5 The media type (SPEC §4)
 
 **Why the vendor tree.** RFC 6838 §3.4 defines the unregistered `x.` tree for
 use inside a private or otherwise limited environment, and says a type meant for
@@ -345,7 +345,7 @@ type, which is what confines the change to documents and platform databases
 
 ---
 
-## 4. Why there are requirements on programs — SPEC §3
+## 4. Why there are requirements on programs (SPEC §3)
 
 SPEC §2 states properties of a file, and a validator can check every one of them
 against a container without knowing what produced it. SPEC §3 states things a
@@ -451,7 +451,7 @@ reader acts on it.
 U+007F because no filesystem accepts them. The Unicode bidirectional formatting
 characters are not in that position at all: they are legal on every filesystem, a
 writer may hold a file that genuinely has one in its name, and adding them to
-§2.3 would turn a rule about paths into a table of special cases — which is what
+§2.3 would turn a rule about paths into a table of special cases, which is what
 the same section declines to do with Windows device names. So it is a display
 problem, and it is written as one.
 
@@ -469,7 +469,7 @@ a requirement because the character set is enumerable and the obligation is
 identical wherever a name is shown. Markup cannot: the reserved set belongs to
 whatever the name is being rendered into, and a corpus that hands a reader a
 container can watch what it reports and not what a notification daemon does with
-the string afterwards. The instance that could be stated was stated, in §2.3 —
+the string afterwards. The instance that could be stated was stated, in §2.3,
 which excludes the C0 controls a terminal acts on, and so closes the medium with
 the worst consequences at the format rather than leaving it to display.
 
@@ -538,7 +538,7 @@ the magic rule.
 
 ---
 
-## 6. Why security considerations are a section — SPEC §6
+## 6. Why security considerations are a section (SPEC §6)
 
 **Why a bound is a rule and not a library's business.** Resource limits could be
 left to whatever library does the parsing, since they apply equally to everyone

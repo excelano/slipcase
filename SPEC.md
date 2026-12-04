@@ -1,4 +1,4 @@
-# Slipcase — Specification
+# Slipcase Specification
 
 **Version:** 1.1  
 **Status:** final
@@ -9,10 +9,10 @@ A Slipcase container is a ZIP archive that binds a single content file to a flyl
 
 The key words **MUST**, **MUST NOT**, and **MAY** are to be interpreted as described in BCP 14 ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when, they appear in capitals.
 
-**Container** — a ZIP archive conforming to §2.  
-**Flyleaf** — the archive member named `slipcase.flyleaf.toml`.  
-**Content file** — the archive member named by the `content.file` key.  
-**Implementation** — a program that reads or writes containers.
+**Container**: a ZIP archive conforming to §2.  
+**Flyleaf**: the archive member named `slipcase.flyleaf.toml`.  
+**Content file**: the archive member named by the `content.file` key.  
+**Implementation**: a program that reads or writes containers.
 
 Section 2 states properties of a container, each of which can be checked against a file. Section 3 states requirements on implementations. Some of those can be put to an implementation by handing it a container and reading what it reports; the rest govern what it then writes or displays, and can be checked only by watching it work.
 
@@ -41,7 +41,7 @@ The flyleaf MUST be a valid [TOML 1.1.0](https://toml.io/en/v1.1.0) document, en
 
 The document MAY begin with a byte order mark (U+FEFF). An implementation MUST skip a leading byte order mark before parsing and MUST NOT treat its presence as an error.
 
-A container whose flyleaf cannot be read at all — because it is encrypted and the key is not held, or for any other reason — is **undetermined**: its conformance cannot be established from the file. This is not the same as non-conformance, and §2.5 continues to forbid rejecting a container on the grounds that a member is encrypted.
+A container whose flyleaf cannot be read at all (because it is encrypted and the key is not held, or for any other reason) is **undetermined**: its conformance cannot be established from the file. This is not the same as non-conformance, and §2.5 continues to forbid rejecting a container on the grounds that a member is encrypted.
 
 It MUST contain the following two keys, and MAY contain any others:
 
@@ -52,8 +52,8 @@ slipcase_version = "1.1"
 file = "report.pdf"
 ```
 
-- **`slipcase_version`** — string. The version of this specification that the container conforms to. See §2.4.
-- **`content.file`** — string. The name of the content file, subject to §2.3.
+- **`slipcase_version`**: string. The version of this specification that the container conforms to. See §2.4.
+- **`content.file`**: string. The name of the content file, subject to §2.3.
 
 Additional keys are permitted at any depth. A container carrying keys not defined here, or not defined by any version of this specification, is conformant. This specification defines no other key and assigns no meaning to any key beyond the two above.
 
@@ -82,7 +82,7 @@ A content file MAY itself be a container. This requires no special handling and 
 
 ### 2.4 The version key
 
-`slipcase_version` names the version of this specification, not the version of the content file and not the revision of this document. Editorial revisions — corrections, clarifications, added examples — do not change it. It changes only when what counts as a conformant container changes.
+`slipcase_version` names the version of this specification, not the version of the content file and not the revision of this document. Editorial revisions, such as corrections, clarifications and added examples, do not change it. It changes only when what counts as a conformant container changes.
 
 Conformance is relative to a version. This document states whether a container declaring `1.1` conforms to it and states nothing about one declaring any other value. A container declaring `2.0`, or a value naming no version at all, is outside this document's conformance question rather than failing it. This specification constrains the value's type and not its shape.
 
@@ -105,7 +105,7 @@ An implementation:
 
 - MUST NOT depend on the order of members;
 - MUST establish the uniqueness required by §2.1 by enumerating central directory entries, and MUST NOT rely on a name-keyed lookup that resolves duplicate names to a single entry;
-- MUST locate the content file by `content.file` alone — never by position, and never by the naming convention in Appendix B;
+- MUST locate the content file by `content.file` alone, never by position, and never by the naming convention in Appendix B;
 - MUST preserve keys in the flyleaf that it does not recognize, and MUST NOT reject a container because of them;
 - MUST preserve members that it does not recognize when rewriting a container;
 - MUST write only the content file, and the flyleaf if it needs it, when extracting, unless the caller has explicitly asked for other members, by name or all together;
@@ -121,7 +121,7 @@ An implementation:
 - MUST NOT report a container whose `slipcase_version` it does not recognize as conformant to a version it does recognize;
 - MUST NOT report a container as conformant, or as non-conformant, when it cannot read the flyleaf (§2.2).
 
-The bidirectional requirement is one instance of a general obligation: a name is displayed and never interpreted. Where an implementation renders `content.file` into a medium that parses what it is handed — markup in a graphical toolkit or a desktop notification, HTML in a generated report — the characters that medium reserves have to be neutralized there as well. That is not stated as a requirement because the medium belongs to the implementation rather than to this specification, and a conformance suite cannot observe it.
+The bidirectional requirement is one instance of a general obligation: a name is displayed and never interpreted. Where an implementation renders `content.file` into a medium that parses what it is handed (markup in a graphical toolkit or a desktop notification, HTML in a generated report), the characters that medium reserves have to be neutralized there as well. That is not stated as a requirement because the medium belongs to the implementation rather than to this specification, and a conformance suite cannot observe it.
 
 Several of these are security requirements. The one that is not stated here is in §6, because bounding what a reader spends is something it must do before it knows whether it is holding a container at all.
 
@@ -137,7 +137,7 @@ This version defines no signature or attestation mechanism, no encryption of its
 
 ## 6. Security considerations
 
-**Identifying a container is a parse of untrusted input.** A reader cannot know whether a file is a container without decompressing the flyleaf and parsing it as TOML, and it must do that before anything about the file has been established. This is not the position of a general ZIP consumer, which chooses what to extract and may decline. Deflate can return a little over a thousand bytes for every byte it is given, before whatever the TOML parser then spends, and a reader invoked automatically — a scanner, an indexer, a shell extension asked for a preview — is invoked on whatever happens to be in the directory.
+**Identifying a container is a parse of untrusted input.** A reader cannot know whether a file is a container without decompressing the flyleaf and parsing it as TOML, and it must do that before anything about the file has been established. This is not the position of a general ZIP consumer, which chooses what to extract and may decline. Deflate can return a little over a thousand bytes for every byte it is given, before whatever the TOML parser then spends, and a reader invoked automatically (a scanner, an indexer, a shell extension asked for a preview) is invoked on whatever happens to be in the directory.
 
 An implementation MUST bound the decompressed size of the flyleaf, and the depth to which it parses that member, and MUST report a container exceeding either bound as undetermined rather than as non-conformant.
 
