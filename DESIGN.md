@@ -524,6 +524,18 @@ container edited yesterday is byte-identical in conformance terms to one written
 fresh, no reader can detect the difference, and no reader behavior depends on it.
 A rule nothing can check is an opinion, not a rule.
 
+**Copies held by a platform.** The format says nothing about a document
+store, search index or database that holds flyleaf values alongside the
+container, for the same reason it says nothing about mutability: no reader can
+see such a copy, so a rule about it could not be checked. Slipcase's own tools
+follow a design principle instead, and anyone building on the format is free to
+make a different choice. A value is written to the flyleaf and nowhere else. A
+platform may hold a copy for display or search where the copy is derived from
+the flyleaf, cannot be edited on the platform (an edit goes to the flyleaf and
+the copy is derived again), can be dropped and rebuilt from the containers, and
+yields to the container whenever the two disagree. A copy held that way fails
+nothing when the file moves, which is the failure §1 holds against a database.
+
 **Restricting what else the archive holds.** Considered and rejected, for the
 reasons in §3.1. It would also mean a future signed container could not be opened
 by a reader written today.
