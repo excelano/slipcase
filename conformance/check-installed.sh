@@ -14,13 +14,18 @@ target="${CHECK_INSTALLED_TARGET:-$HOME/.cache/cargo-target/check-installed}"
 failures=0
 fail() { echo "FAIL  $*"; failures=$((failures + 1)); }
 
-candidate() { apt-cache policy "$1" | awk '/Candidate:/ { print $2 }'; }
+mkdir -p "$work/apt/lists/partial" "$work/apt/cache/archives/partial"
+apt_options=(-o "Dir::State::Lists=$work/apt/lists" -o "Dir::Cache=$work/apt/cache"
+    -o Debug::NoLocking=1 -o "APT::Sandbox::User=$(id -un)")
+apt-get "${apt_options[@]}" update -qq
+
+candidate() { apt-cache "${apt_options[@]}" policy "$1" | awk '/Candidate:/ { print $2 }'; }
 
 from_deb() {
     local package="$1" version
     version="$(candidate "$package")"
     [[ -n "$version" && "$version" != "(none)" ]] || { fail "$package: not in any apt source on this machine"; return 1; }
-    (cd "$work" && apt-get download -qq "$package=$version")
+    (cd "$work" && apt-get "${apt_options[@]}" download -qq "$package=$version")
     mkdir -p "$work/deb-$package"
     dpkg-deb -x "$work/${package}_"*.deb "$work/deb-$package"
     echo "$version"
