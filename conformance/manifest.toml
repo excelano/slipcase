@@ -666,3 +666,9 @@ id = "undetermined/flyleaf-local-header-runs-past-end"
 section = "2.2"
 expect = "undetermined"
 note = "An empty flyleaf whose local file header gives a name length that runs past the end of the file."
+
+[[case]]
+id = "undetermined/flyleaf-inflates-to-another-size"
+section = "2.2"
+expect = "undetermined"
+note = "A deflated flyleaf whose stream is whole and matches its CRC-32, but whose recorded uncompressed size is nine bytes larger."

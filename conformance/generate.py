@@ -906,6 +906,25 @@ def _() -> bytes:
     return bytes(data)
 
 
+@case("undetermined/flyleaf-inflates-to-another-size")
+def _() -> bytes:
+    """The flyleaf is deflated and its stream is whole and matches its CRC-32,
+    but the central directory records an uncompressed size nine bytes larger
+    than the stream gives.
+
+    SPEC 2.2: a flyleaf that decompresses to a size other than the one recorded
+    cannot be read, since nothing in the file says which of the two is right.
+    """
+    data = bytearray(container(method=DEFLATED))
+    name = FLYLEAF_NAME.encode()
+    central = data.index(struct.pack("<I", SIG_CENTRAL))
+    while data[central + 46:central + 46 + len(name)] != name:
+        central = data.index(struct.pack("<I", SIG_CENTRAL), central + 1)
+    size = struct.unpack_from("<I", data, central + 24)[0]
+    struct.pack_into("<I", data, central + 24, size + 9)
+    return bytes(data)
+
+
 @case("reject/archive-preceded-by-data")
 def _() -> bytes:
     """A conformant container with a self-extracting-style stub in front of it.
