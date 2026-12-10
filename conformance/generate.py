@@ -874,6 +874,38 @@ def _() -> bytes:
     return bytes(data)
 
 
+@case("accept/flyleaf-deflate-stream-unterminated")
+def _() -> bytes:
+    """The flyleaf is deflated as one stored block that is not marked final,
+    and no final block follows, so the stream gives every byte of the flyleaf
+    and then stops without its end.
+
+    SPEC 2.2: a flyleaf whose bytes are read whole and match their CRC-32 has
+    been read. A reader whose inflater insists on the end of the stream says
+    undetermined, and some inflaters cannot tell the difference at all.
+    """
+    text = flyleaf_toml()
+    stream = struct.pack("<BHH", 0, len(text), len(text) ^ 0xFFFF) + text
+    flyleaf = Entry(FLYLEAF_NAME, text, method=DEFLATED)
+    flyleaf.body = stream
+    flyleaf.compressed_size = len(stream)
+    return build_zip([flyleaf, Entry("report.pdf", CONTENT)])
+
+
+@case("undetermined/flyleaf-local-header-runs-past-end")
+def _() -> bytes:
+    """The flyleaf is empty, and its local file header gives a name length that
+    runs past the end of the file.
+
+    SPEC 2.2: the local header is invalid, so the flyleaf cannot be read. A
+    reader that seeks past the end and reads the nothing it was told to read
+    finds an empty flyleaf, with no `slipcase_version`, and rejects instead.
+    """
+    data = bytearray(build_zip([Entry(FLYLEAF_NAME, b""), Entry("report.pdf", CONTENT)]))
+    struct.pack_into("<H", data, 28, 0xFF00)
+    return bytes(data)
+
+
 @case("reject/archive-preceded-by-data")
 def _() -> bytes:
     """A conformant container with a self-extracting-style stub in front of it.

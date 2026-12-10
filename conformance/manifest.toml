@@ -654,3 +654,15 @@ id = "reject/flyleaf-runs-into-central-directory"
 section = "2.2"
 expect = "reject"
 note = "The flyleaf's data runs into the central directory and matches its CRC-32, so it has been read; those bytes are not valid TOML."
+
+[[case]]
+id = "accept/flyleaf-deflate-stream-unterminated"
+section = "2.2"
+expect = "accept"
+note = "The flyleaf's deflate stream gives every byte and matches its CRC-32, but never marks its end."
+
+[[case]]
+id = "undetermined/flyleaf-local-header-runs-past-end"
+section = "2.2"
+expect = "undetermined"
+note = "An empty flyleaf whose local file header gives a name length that runs past the end of the file."
