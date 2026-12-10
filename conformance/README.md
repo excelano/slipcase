@@ -58,6 +58,10 @@ The same script runs slipql over `cases/`. slipql reads any flyleaf that parses,
 
 `check-installed.sh` checks the released command-line tools as users get them, on Linux. For slipcase, slipql and fileroom, it takes the version the machine's apt sources offer, unpacks that `.deb` without installing it, installs the same version from crates.io with `cargo install --locked` into a scratch root, and builds the same tag from the sibling checkout. Each of the three is then asked for its version, `slipcase validate` runs over `cases/`, slipql over `cases/` and a generated records root, and `fileroom check` over that root, and the answers must be identical. For the desktop applications it unpacks each package and checks that every library its binary links resolves. It needs apt sources that carry the Excelano repository, cargo, network access and Python 3.11, and installs nothing system-wide. The Windows and macOS channels are not covered.
 
+## The whole family
+
+`check-family.sh` runs every repository's suite and every script above, and prints one line for each with its time; a failing step shows the end of its output. It covers slpc-rust, slipql, fileroom, flyleaf, slipcase-desktop, slipcase-open, slipcase-query, slipcase-fileroom, slpc-dart, both Flutter projects of slipcase-viewer, and the slipcase-profiles tools, then `compare-implementations.sh`, `hand-off.sh`, `check-catalogues.py` and the Dublin checker. slipcase-open's test of the `Notify` signature runs on a private session bus against `notification-service.py`, a stand-in that refuses a call whose argument types do not match the Desktop Notifications Specification. `--fuzz` adds the slipql fuzz run and the differential run, whose disagreements are listed rather than failed while the cases they turn on are open questions of the specification; `--installed` adds `check-installed.sh`; `--all` adds both. It exits 1 when a step fails, and needs everything the scripts above need, plus Flutter and `dbus-run-session`.
+
 ## What this cannot test
 
 Section 2 states properties of a container, so each case is a file plus an
