@@ -54,6 +54,10 @@ The same script runs slipql over `cases/`. slipql reads any flyleaf that parses,
 
 `check-catalogues.py` checks the German catalogue and the pseudolocale of slipcase-desktop, slipcase-open, slipcase-query and slipcase-fileroom, or of the checkouts it is given. It copies each application's `src/` and `po/` to a scratch directory and runs the application's own `po/update-po.sh` and `po/pseudo.sh` there, so a checkout is never touched, and then fails on a catalogue `msgfmt --check` refuses, an entry that is untranslated, fuzzy, or kept for a string the source no longer has, and a translation whose placeholders differ from its English. It needs gettext and Python 3.11.
 
+## What users install
+
+`check-installed.sh` checks the released command-line tools as users get them, on Linux. For slipcase, slipql and fileroom, it takes the version the machine's apt sources offer, unpacks that `.deb` without installing it, installs the same version from crates.io with `cargo install --locked` into a scratch root, and builds the same tag from the sibling checkout. Each of the three is then asked for its version, `slipcase validate` runs over `cases/`, slipql over `cases/` and a generated records root, and `fileroom check` over that root, and the answers must be identical. For the desktop applications it unpacks each package and checks that every library its binary links resolves. It needs apt sources that carry the Excelano repository, cargo, network access and Python 3.11, and installs nothing system-wide. The Windows and macOS channels are not covered.
+
 ## What this cannot test
 
 Section 2 states properties of a container, so each case is a file plus an
