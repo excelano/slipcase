@@ -61,8 +61,8 @@ step "conformance: check-catalogues" "$here" python3 check-catalogues.py
 step "dublin: check-dublin" "$family/slipcase-profiles" python3 tools/check-dublin.py --examples
 
 if $fuzz; then
-    printf 'list  %-44s\n' "fuzz: slpc-rust against slpc-dart"
-    "$here/differential-fuzz.sh" --out "$here/differential-findings" 2>&1 | sed 's/^/      /' || true
+    step "fuzz: slpc-rust against slpc-dart" "$here" \
+        ./differential-fuzz.sh --out "$here/differential-findings"
     step "fuzz: slipql" "$family/slipql" \
         cargo run --quiet --release --manifest-path fuzz/Cargo.toml -- --cases 100000 --out "$work/slipql-fuzz"
 fi
