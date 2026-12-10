@@ -29,6 +29,8 @@ A container MAY contain any number of additional members. They have no defined m
 
 Member names are taken from the central directory. Where a member's local file header records a different name, the central directory is authoritative.
 
+The archive's structure is its end of central directory record, its Zip64 records where present, and its central directory, and each MUST be readable whole. A member's own bytes, its local file header and its data, are not structure. Damage confined to the flyleaf member's own bytes leaves the flyleaf unreadable (§2.2). Damage to any other member has no bearing on conformance: a validator need not read that member, and a content file that cannot be extracted is an extraction failure, not a property of the container.
+
 The archive is located by scanning backwards from the end of the file for the end of central directory record. The offsets that record holds are taken from the start of the file, so a file whose central directory does not lie where they say is not a container. This excludes an archive preceded by other data, such as a self-extracting stub, and a file holding one archive after another. Some ZIP implementations read both by adjusting the recorded offsets against wherever the archive begins; a container needs no such adjustment.
 
 That record MUST also end the file, its own comment included, and MUST describe a single-disk archive: the count of records on this disk and the count in total are equal, and both disk numbers are zero. Where a Zip64 end of central directory record is present, the two MUST agree about how many entries the directory holds and where it begins. Each of these is a field two readers can be made to read differently, and a file whose member list depends on which reader opened it is not a container whatever else it may be.
@@ -41,7 +43,7 @@ The flyleaf MUST be a valid [TOML 1.1.0](https://toml.io/en/v1.1.0) document, en
 
 The document MAY begin with a byte order mark (U+FEFF). An implementation MUST skip a leading byte order mark before parsing and MUST NOT treat its presence as an error.
 
-A container whose flyleaf cannot be read at all (because it is encrypted and the key is not held, or for any other reason) is **undetermined**: its conformance cannot be established from the file. This is not the same as non-conformance, and §2.5 continues to forbid rejecting a container on the grounds that a member is encrypted.
+A container whose flyleaf cannot be read at all (because it is encrypted and the key is not held, or for any other reason) is **undetermined**: its conformance cannot be established from the file. A flyleaf cannot be read where its local file header is invalid or missing, where it is stored uncompressed and its recorded compressed and uncompressed sizes differ, so that which bytes are the flyleaf depends on which size a reader believes, or where its data does not decompress or does not match its recorded CRC-32. A flyleaf whose bytes are read whole and match their CRC-32 has been read, wherever in the file they lie. This is not the same as non-conformance, and §2.5 continues to forbid rejecting a container on the grounds that a member is encrypted.
 
 It MUST contain the following two keys, and MAY contain any others:
 
@@ -76,7 +78,7 @@ In short, `content.file` is a plain filename and never a path.
 
 Only the names `.` and `..` are excluded, not the sequence `..` wherever it occurs. `a..b` is a permitted name.
 
-The content file MUST be a regular file entry. Directory entries, symbolic links, and every other entry type a ZIP implementation can record are excluded.
+The content file MUST be a regular file entry. Directory entries, symbolic links, and every other entry type a ZIP implementation can record are excluded. The entry type is taken from the central directory's external file attributes. Where its version made by names a Unix host and the upper 16 bits hold a nonzero mode, the mode's file type decides it. Otherwise the MS-DOS directory attribute (0x10) marks a directory entry, and an entry without it is a regular file.
 
 A content file MAY itself be a container. This requires no special handling and has no defined meaning.
 
@@ -94,7 +96,7 @@ The following are stated so that an implementer does not assume a restriction th
 
 - the order of members;
 - the compression method of any member;
-- timestamps, external attributes, or extra fields;
+- timestamps, external attributes except as they make the content file other than a regular file entry (§2.3), or extra fields;
 - encryption of either member, by ZIP's own mechanisms or otherwise;
 - the presence of additional members of any name, including `__MACOSX/`, `.DS_Store`, and `desktop.ini`, subject to the uniqueness required by §2.1;
 - the use of Zip64.

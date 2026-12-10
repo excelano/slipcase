@@ -948,6 +948,88 @@ case("out-of-scope/version-malformed")(lambda: container(version="banana"))
 case("out-of-scope/version-empty-string")(lambda: container(version=""))
 
 
+def _broken_local_header(data: bytes, name: bytes) -> bytes:
+    """The archive with the local file header of the member called `name` made
+    unreadable: its signature overwritten, every other byte as it was."""
+    signature = struct.pack("<I", SIG_LOCAL)
+    at = data.index(signature)
+    while data[at + 30:at + 30 + len(name)] != name:
+        at = data.index(signature, at + 1)
+    return data[:at] + b"PK\xff\xff" + data[at + 4:]
+
+
+@case("undetermined/flyleaf-local-header-invalid")
+def _() -> bytes:
+    """The central directory is whole and names the flyleaf, but the flyleaf's
+    local file header has lost its signature, so its bytes cannot be found.
+
+    SPEC 2.1 puts a member's own bytes outside the archive's structure, and
+    SPEC 2.2 makes a flyleaf that cannot be read undetermined.
+    """
+    return _broken_local_header(container(), FLYLEAF_NAME.encode())
+
+
+@case("undetermined/flyleaf-stored-sizes-differ")
+def _() -> bytes:
+    """The flyleaf is stored, and both records give it a compressed size twelve
+    bytes larger than its uncompressed size. Read one way the flyleaf ends after
+    its last key; read the other way it carries a key more.
+
+    SPEC 2.2: which bytes are the flyleaf depends on which size a reader
+    believes, so it cannot be read.
+    """
+    flyleaf = Entry(FLYLEAF_NAME, flyleaf_toml())
+    flyleaf.body += b'extra = 1\n#   '
+    flyleaf.compressed_size = len(flyleaf.body)
+    return build_zip([flyleaf, Entry("report.pdf", CONTENT)])
+
+
+@case("accept/extra-member-local-header-invalid")
+def _() -> bytes:
+    """An additional member whose local file header has lost its signature.
+
+    SPEC 2.1: damage to a member other than the flyleaf has no bearing on
+    conformance, and a validator need not read that member.
+    """
+    return _broken_local_header(
+        container(extras=(Entry("notes.txt", b"an extra member\n"),)), b"notes.txt"
+    )
+
+
+@case("accept/content-file-local-header-invalid")
+def _() -> bytes:
+    """The content file's local file header has lost its signature, so the
+    content file cannot be extracted.
+
+    SPEC 2.1: that is an extraction failure, not a property of the container.
+    The central directory still names a regular file entry for `content.file`.
+    """
+    return _broken_local_header(container(), b"report.pdf")
+
+
+@case("accept/content-file-unix-mode-zero")
+def _() -> bytes:
+    """A Unix creator that recorded no mode: the upper sixteen bits of the
+    external attributes are zero, and so is the DOS attribute byte.
+
+    SPEC 2.3: a mode of zero decides nothing, the DOS directory attribute is
+    clear, so the entry is a regular file.
+    """
+    return build_zip([Entry(FLYLEAF_NAME, flyleaf_toml()), Entry("report.pdf", CONTENT, external=0)])
+
+
+@case("reject/content-file-dos-directory-attribute")
+def _() -> bytes:
+    """A Unix creator that recorded no mode, with the DOS directory attribute set.
+
+    SPEC 2.3: with no mode to decide it, the directory attribute makes the entry a
+    directory, which a content file may not be.
+    """
+    return build_zip(
+        [Entry(FLYLEAF_NAME, flyleaf_toml()), Entry("report.pdf", CONTENT, external=0x10)]
+    )
+
+
 @case("out-of-scope/version-1-0")
 def _() -> bytes:
     """A conformant 1.0 container, as SPEC Appendix C describes one.

@@ -600,3 +600,39 @@ id = "out-of-scope/version-1-0"
 section = "2.4"
 expect = "out-of-scope"
 note = "A conformant 1.0 container: slipcase.metadata.toml carrying payload.file, declaring 1.0. Outside this version's question by §2.4. Reaching that verdict takes knowing 1.0's flyleaf name, since a reader that knows only 1.1's finds no flyleaf and never reads the declaration. Appendix C records this."
+
+[[case]]
+id = "undetermined/flyleaf-local-header-invalid"
+section = "2.2"
+expect = "undetermined"
+note = "The flyleaf's local file header has lost its signature; the central directory is whole."
+
+[[case]]
+id = "undetermined/flyleaf-stored-sizes-differ"
+section = "2.2"
+expect = "undetermined"
+note = "A stored flyleaf whose two recorded sizes differ, so which bytes are the flyleaf depends on the reader."
+
+[[case]]
+id = "accept/extra-member-local-header-invalid"
+section = "2.1"
+expect = "accept"
+note = "An additional member's local file header has lost its signature; a validator need not read that member."
+
+[[case]]
+id = "accept/content-file-local-header-invalid"
+section = "2.1"
+expect = "accept"
+note = "The content file's local file header has lost its signature: an extraction failure, not a property of the container."
+
+[[case]]
+id = "accept/content-file-unix-mode-zero"
+section = "2.3"
+expect = "accept"
+note = "A Unix creator recorded mode 0 and no DOS directory attribute: a regular file."
+
+[[case]]
+id = "reject/content-file-dos-directory-attribute"
+section = "2.3"
+expect = "reject"
+note = "A Unix creator recorded mode 0 with the DOS directory attribute set: a directory entry."
