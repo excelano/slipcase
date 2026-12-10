@@ -44,6 +44,12 @@ says, not to say anything of its own.
 
 `differential-fuzz.sh` goes past the corpus. slpc-rust's fuzz harness mutates the cases (`fuzz --write`), both implementations judge every mutant, and each disagreement is kept with both reasons in `<out>/disagreements.tsv`, by default `differential-findings/`. It exits 1 when there is one. `--cases`, `--seed` and `--batch` set the run, and the same seed reproduces it.
 
+## Passing a container down the family
+
+`hand-off.sh` checks that what one tool writes, the next reads. Five containers, with flyleaves holding nested tables, arrays of tables, every TOML datetime form, comments, non-ASCII keys and values, and content file names with spaces and non-ASCII characters, each go through `slipcase pack` and `slipcase repack`, an edit to the content file through slipcase-open, capture into a generated records root (slipcase-fileroom's `capture` example) and `fileroom check`, a slipql query on the flyleaf's own values, and slpc-dart's verdict. After every step the container must stay conformant and every line of the flyleaf before it must still be there, in order. slipcase-open runs against a home of its own, with a launcher that edits the file it is handed and no session bus.
+
+The same script runs slipql over `cases/`. slipql reads any flyleaf that parses, so a non-conformant container with a readable flyleaf comes back as a row; what is checked is that each `.slpc` case is returned or skipped and not both, that no accepted case is skipped, and that no undetermined case is returned. The checkouts default to siblings of this repository, and `SLPC_RUST`, `SLPC_DART`, `SLIPCASE_OPEN`, `SLIPQL`, `FILEROOM` and `SLIPCASE_FILEROOM` name others. It needs cargo, dart, jq and Python 3.11, and runs on Linux.
+
 ## What this cannot test
 
 Section 2 states properties of a container, so each case is a file plus an
