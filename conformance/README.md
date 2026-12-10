@@ -42,6 +42,8 @@ says, not to say anything of its own.
 
 `compare-implementations.sh` regenerates the cases, asks slpc-rust (`corpus --verdicts`) and slpc-dart (`tool/verdicts.dart`) for each case's verdict, and exits 1 when the two disagree with each other or with the manifest. `--reasons` adds each side's reason for every case it does not accept, for reading side by side; the two word their reasons differently, so only the verdicts are compared. `SLPC_RUST` and `SLPC_DART` name the two checkouts and default to siblings of this repository. It needs cargo, dart and Python 3.11.
 
+`differential-fuzz.sh` goes past the corpus. slpc-rust's fuzz harness mutates the cases (`fuzz --write`), both implementations judge every mutant, and each disagreement is kept with both reasons in `<out>/disagreements.tsv`, by default `differential-findings/`. It exits 1 when there is one. `--cases`, `--seed` and `--batch` set the run, and the same seed reproduces it.
+
 ## What this cannot test
 
 Section 2 states properties of a container, so each case is a file plus an

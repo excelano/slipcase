@@ -3,3 +3,4 @@
 conformance/cases/
 __pycache__/
 next.txt
+conformance/differential-findings/
