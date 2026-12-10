@@ -50,6 +50,10 @@ says, not to say anything of its own.
 
 The same script runs slipql over `cases/`. slipql reads any flyleaf that parses, so a non-conformant container with a readable flyleaf comes back as a row; what is checked is that each `.slpc` case is returned or skipped and not both, that no accepted case is skipped, and that no undetermined case is returned. The checkouts default to siblings of this repository, and `SLPC_RUST`, `SLPC_DART`, `SLIPCASE_OPEN`, `SLIPQL`, `FILEROOM` and `SLIPCASE_FILEROOM` name others. It needs cargo, dart, jq and Python 3.11, and runs on Linux.
 
+## Translation catalogues
+
+`check-catalogues.py` checks the German catalogue and the pseudolocale of slipcase-desktop, slipcase-open, slipcase-query and slipcase-fileroom, or of the checkouts it is given. It copies each application's `src/` and `po/` to a scratch directory and runs the application's own `po/update-po.sh` and `po/pseudo.sh` there, so a checkout is never touched, and then fails on a catalogue `msgfmt --check` refuses, an entry that is untranslated, fuzzy, or kept for a string the source no longer has, and a translation whose placeholders differ from its English. It needs gettext and Python 3.11.
+
 ## What this cannot test
 
 Section 2 states properties of a container, so each case is a file plus an
