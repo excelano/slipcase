@@ -8,9 +8,10 @@
 #
 # Each case carries an id, the SPEC.md section it exercises, an expected verdict
 # of accept / reject / undetermined / out-of-scope, and a note. A case may add a
-# filename key when its subject is the container's name on disk.
+# filename key when its subject is the container's name on disk, and an extract key
+# when it records what a request for every member writes (see README.md).
 
-manifest_version = "0.2"
+manifest_version = "0.3"
 spec_version = "1.1"
 toml_version = "1.1.0"
 
@@ -282,6 +283,126 @@ id = "accept/flyleaf-high-compression-ratio"
 section = "2.2"
 expect = "accept"
 note = "Flyleaf deflates about 900:1, from 64 KiB. Conformant, and small enough to sit under any bound §6 would lead an implementation to set. A reader that bounds the ratio rather than the size refuses this and is wrong; the bound §6 requires cannot itself be tested by a fixture, because it belongs to the implementation."
+
+# ---------------------------------------------------------------------------
+# Accept — §3 explicit extraction
+# ---------------------------------------------------------------------------
+
+[[case]]
+id = "accept/extract-parent-segment"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member named `../escape.txt`. A `..` segment would write outside the chosen directory, so a request for every member is refused."
+
+[[case]]
+id = "accept/extract-absolute-name"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member whose name begins with `/`, so its first segment is empty."
+
+[[case]]
+id = "accept/extract-empty-segment"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member named `notes//today.txt`, with an empty segment between the slashes."
+
+[[case]]
+id = "accept/extract-dot-segment"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member named `notes/./today.txt`, with a `.` segment."
+
+[[case]]
+id = "accept/extract-backslash"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member named `notes\\today.txt`. A backslash is a separator on Windows, so the name could mean two different paths."
+
+[[case]]
+id = "accept/extract-colon"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member named `c:today.txt`. On Windows a colon names a drive or an alternate data stream."
+
+[[case]]
+id = "accept/extract-control-character"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member whose name holds U+0007, one of the C0 control characters."
+
+[[case]]
+id = "accept/extract-delete-character"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member whose name holds U+007F."
+
+[[case]]
+id = "accept/extract-name-not-utf8"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member flagged as UTF-8 whose name is not UTF-8, so it has no decoding under §2.1. The container is conformant, since an extra member's name has no bearing on that."
+
+[[case]]
+id = "accept/extract-duplicate-names"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "Two members named `notes.txt`. Writing both would have one replace the other, so the request is refused."
+
+[[case]]
+id = "accept/extract-file-and-directory"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member named `notes` and another named `notes/today.txt`, which needs `notes` to be a directory."
+
+[[case]]
+id = "accept/extract-symbolic-link"
+section = "3"
+expect = "accept"
+extract = "refuse"
+note = "A member recorded as a symbolic link. Only regular file entries are written."
+
+[[case]]
+id = "accept/extract-directory-entries"
+section = "3"
+expect = "accept"
+extract = "write"
+extract_files = ["docs/a.txt", "docs/sub/b.txt", "report.pdf", "slipcase.flyleaf.toml"]
+note = "Directory entries before the files in them, the shape `zip -r` writes. The directory entries are passed over, and the files create the directories they need."
+
+[[case]]
+id = "accept/extract-macos-resource-forks"
+section = "3"
+expect = "accept"
+extract = "write"
+extract_files = ["__MACOSX/._report.pdf", "report.pdf", "slipcase.flyleaf.toml"]
+note = "The `__MACOSX/` directory entry and resource fork macOS adds to an archive. Both are written as asked, the directory entry by creating the directory."
+
+[[case]]
+id = "accept/extract-nested-members"
+section = "3"
+expect = "accept"
+extract = "write"
+extract_files = ["a/b/c/deep.txt", "a/top.txt", "report.pdf", "slipcase.flyleaf.toml"]
+note = "Members three directories down, with no directory entries at all."
+
+[[case]]
+id = "accept/extract-dots-within-a-segment"
+section = "3"
+expect = "accept"
+extract = "write"
+extract_files = ["report.pdf", "slipcase.flyleaf.toml", "v1..v2/notes..txt"]
+note = "Two dots inside a segment, in `v1..v2/notes..txt`. Only a segment that is `..` whole is refused."
 
 # ---------------------------------------------------------------------------
 # Reject — §2.1 structure

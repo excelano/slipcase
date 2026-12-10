@@ -57,6 +57,7 @@ step "slipcase-profiles tools" "$family/slipcase-profiles" python3 -m unittest d
 
 step "conformance: compare-implementations" "$here" ./compare-implementations.sh
 step "conformance: hand-off" "$here" ./hand-off.sh
+step "conformance: check-extraction" "$here" ./check-extraction.sh
 step "conformance: check-catalogues" "$here" python3 check-catalogues.py
 step "dublin: check-dublin" "$family/slipcase-profiles" python3 tools/check-dublin.py --examples
 

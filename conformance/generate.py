@@ -631,6 +631,28 @@ def _() -> bytes:
 
 
 # --------------------------------------------------------------------------
+# Accept — §3 explicit extraction
+# --------------------------------------------------------------------------
+
+case("accept/extract-parent-segment")(lambda: container(extras=(Entry("../escape.txt", b"outside\n"),)))
+case("accept/extract-absolute-name")(lambda: container(extras=(Entry("/slipcase-extract-escape.txt", b"outside\n"),)))
+case("accept/extract-empty-segment")(lambda: container(extras=(Entry("notes//today.txt", b"x\n"),)))
+case("accept/extract-dot-segment")(lambda: container(extras=(Entry("notes/./today.txt", b"x\n"),)))
+case("accept/extract-backslash")(lambda: container(extras=(Entry("notes\\today.txt", b"x\n"),)))
+case("accept/extract-colon")(lambda: container(extras=(Entry("c:today.txt", b"x\n"),)))
+case("accept/extract-control-character")(lambda: container(extras=(Entry("bell\x07.txt", b"x\n"),)))
+case("accept/extract-delete-character")(lambda: container(extras=(Entry("rub\x7fout.txt", b"x\n"),)))
+case("accept/extract-name-not-utf8")(lambda: container(extras=(Entry(b"caf\xe9.txt", b"x\n", flags=FLAG_UTF8),)))
+case("accept/extract-duplicate-names")(lambda: container(extras=(Entry("notes.txt", b"first\n"), Entry("notes.txt", b"second\n"))))
+case("accept/extract-file-and-directory")(lambda: container(extras=(Entry("notes", b"a file\n"), Entry("notes/today.txt", b"x\n"))))
+case("accept/extract-symbolic-link")(lambda: container(extras=(Entry("link", b"/etc/passwd", mode=MODE_SYMLINK),)))
+case("accept/extract-directory-entries")(lambda: container(extras=(Entry("docs/", b"", mode=MODE_DIRECTORY), Entry("docs/a.txt", b"a\n"), Entry("docs/sub/", b"", mode=MODE_DIRECTORY), Entry("docs/sub/b.txt", b"b\n"))))
+case("accept/extract-macos-resource-forks")(lambda: container(extras=(Entry("__MACOSX/", b"", mode=MODE_DIRECTORY), Entry("__MACOSX/._report.pdf", b"\x00\x05\x16\x07"))))
+case("accept/extract-nested-members")(lambda: container(extras=(Entry("a/b/c/deep.txt", b"deep\n"), Entry("a/top.txt", b"top\n"))))
+case("accept/extract-dots-within-a-segment")(lambda: container(extras=(Entry("v1..v2/notes..txt", b"x\n"),)))
+
+
+# --------------------------------------------------------------------------
 # Reject — structure
 # --------------------------------------------------------------------------
 
@@ -1181,6 +1203,9 @@ def check_coverage(manifest: list[dict]) -> None:
 # tomllib implements 1.0.0. Skipped by the self-check rather than passed silently.
 NEEDS_TOML_11 = {"accept/flyleaf-inline-table-multiline"}
 
+# A member name flagged UTF-8 that is not UTF-8, which Python's zipfile refuses to list.
+ZIPFILE_CANNOT_LIST = {"accept/extract-name-not-utf8"}
+
 
 def check_cases(manifest: list[dict], out_dir: pathlib.Path) -> list[str]:
     """Re-read what was written and hold it to §2.2 and §2.1.
@@ -1193,8 +1218,16 @@ def check_cases(manifest: list[dict], out_dir: pathlib.Path) -> list[str]:
     """
     problems = []
     for entry in manifest:
+        case_id, extract = entry["id"], entry.get("extract")
+        if extract not in (None, "write", "refuse"):
+            problems.append(f"{case_id}: extract is {extract!r}, not write or refuse")
+        if (extract == "write") != ("extract_files" in entry):
+            problems.append(f"{case_id}: extract_files goes with extract = write, and only with it")
+        if extract and entry["expect"] != "accept":
+            problems.append(f"{case_id}: an extraction case must be conformant")
+    for entry in manifest:
         case_id, verdict = entry["id"], entry["expect"]
-        if verdict not in ("accept", "out-of-scope") or case_id in NEEDS_TOML_11:
+        if verdict not in ("accept", "out-of-scope") or case_id in NEEDS_TOML_11 | ZIPFILE_CANNOT_LIST:
             continue
         path = out_dir / entry.get("filename", f"{case_id}.slpc")
         try:
@@ -1260,8 +1293,10 @@ def main() -> int:
         for problem in problems:
             print(f"  {problem}")
         return 1
-    skipped = len(NEEDS_TOML_11)
-    print(f"self-check passed ({skipped} skipped, needing a TOML 1.1.0 parser)")
+    print(
+        f"self-check passed ({len(NEEDS_TOML_11)} skipped, needing a TOML 1.1.0 parser, and "
+        f"{len(ZIPFILE_CANNOT_LIST)} that Python's zipfile cannot list)"
+    )
     return 0
 
 

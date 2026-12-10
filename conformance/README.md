@@ -38,6 +38,12 @@ says, not to say anything of its own.
 | `undetermined` | §2.2: the flyleaf cannot be read, so conformance cannot be established. Report neither verdict. |
 | `out-of-scope` | §2.4: declares a `slipcase_version` other than the one under test. Not a failure. |
 
+## Extraction
+
+A case with an `extract` key also records what §3 requires of an explicit request for every member: the content file, the flyleaf and each additional member, in one request into an empty directory. `extract = "write"` means the request succeeds and leaves exactly the files `extract_files` lists, named relative to that directory with `/` between segments. `extract = "refuse"` means the request fails and writes nothing at all, in that directory or beside it. Every such case is `accept`: §3's extraction rules concern members a conformant container may hold. They hold an implementation only where it offers extraction of other members. Extraction with no explicit request writes the content file alone, for every conformant case, and that is the baseline every implementation is held to.
+
+`check-extraction.sh` builds slpc-rust's `slipcase` command and runs `slipcase unpack --flyleaf --all-members` over each case with an `extract` key, failing on any difference. `SLPC_RUST` names the checkout. slpc-dart reads and does not write, so it has nothing here to be held to.
+
 ## Comparing the implementations
 
 `compare-implementations.sh` regenerates the cases, asks slpc-rust (`corpus --verdicts`) and slpc-dart (`tool/verdicts.dart`) for each case's verdict, and exits 1 when the two disagree with each other or with the manifest. `--reasons` adds each side's reason for every case it does not accept, for reading side by side; the two word their reasons differently, so only the verdicts are compared. `SLPC_RUST` and `SLPC_DART` name the two checkouts and default to siblings of this repository. It needs cargo, dart and Python 3.11.
@@ -64,15 +70,15 @@ The same script runs slipql over `cases/`. slipql reads any flyleaf that parses,
 
 ## The whole family
 
-`check-family.sh` runs every repository's suite and every script above, and prints one line for each with its time; a failing step shows the end of its output. It covers slpc-rust, slipql, fileroom, flyleaf, slipcase-desktop, slipcase-open, slipcase-query, slipcase-fileroom, slpc-dart, both Flutter projects of slipcase-viewer, and the slipcase-profiles tools, then `compare-implementations.sh`, `hand-off.sh`, `check-catalogues.py` and the Dublin checker. slipcase-open's test of the `Notify` signature runs on a private session bus against `notification-service.py`, a stand-in that refuses a call whose argument types do not match the Desktop Notifications Specification. `--fuzz` adds the slipql fuzz run and the differential run; `--installed` adds `check-installed.sh`; `--all` adds both. It exits 1 when a step fails, and needs everything the scripts above need, plus Flutter and `dbus-run-session`.
+`check-family.sh` runs every repository's suite and every script above, and prints one line for each with its time; a failing step shows the end of its output. It covers slpc-rust, slipql, fileroom, flyleaf, slipcase-desktop, slipcase-open, slipcase-query, slipcase-fileroom, slpc-dart, both Flutter projects of slipcase-viewer, and the slipcase-profiles tools, then `compare-implementations.sh`, `hand-off.sh`, `check-extraction.sh`, `check-catalogues.py` and the Dublin checker. slipcase-open's test of the `Notify` signature runs on a private session bus against `notification-service.py`, a stand-in that refuses a call whose argument types do not match the Desktop Notifications Specification. `--fuzz` adds the slipql fuzz run and the differential run; `--installed` adds `check-installed.sh`; `--all` adds both. It exits 1 when a step fails, and needs everything the scripts above need, plus Flutter and `dbus-run-session`.
 
 ## What this cannot test
 
 Section 2 states properties of a container, so each case is a file plus an
 expected verdict. Section 3 states requirements on programs (preserving unknown
-keys, what extraction writes and where, refusing to sanitize a bad
-`content.file`, escaping a name before displaying it), and no sample file can
-test those.
+keys, refusing to sanitize a bad `content.file`, escaping a name before
+displaying it), and no sample file can test those. What an explicit extraction
+writes is the exception, recorded by the `extract` keys above.
 
 Some of §3 is reachable anyway, by handing an implementation a container and
 reading the verdict it reports: that is what the `out-of-scope/` and
