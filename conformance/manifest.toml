@@ -636,3 +636,21 @@ id = "reject/content-file-dos-directory-attribute"
 section = "2.3"
 expect = "reject"
 note = "A Unix creator recorded mode 0 with the DOS directory attribute set: a directory entry."
+
+[[case]]
+id = "reject/central-extra-field-overruns"
+section = "2.1"
+expect = "reject"
+note = "An extra field in an additional member's central record says it runs past the end of its block."
+
+[[case]]
+id = "reject/zip64-record-length-inconsistent"
+section = "2.1"
+expect = "reject"
+note = "The Zip64 end of central directory record states a size that runs over its own locator."
+
+[[case]]
+id = "reject/flyleaf-runs-into-central-directory"
+section = "2.2"
+expect = "reject"
+note = "The flyleaf's data runs into the central directory and matches its CRC-32, so it has been read; those bytes are not valid TOML."

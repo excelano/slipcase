@@ -814,6 +814,66 @@ def _() -> bytes:
     return bytes(data)
 
 
+@case("reject/central-extra-field-overruns")
+def _() -> bytes:
+    """An additional member whose extra field block holds one field that says
+    it is ten bytes long and is followed by two.
+
+    SPEC 2.1: a central directory record whose fields run past the record's
+    own end leaves the directory unreadable whole, so the file is not a
+    container. The block's own length is right; the field inside it is not.
+    """
+    overrun = struct.pack("<HH", 0xCAFE, 10) + b"ab"
+    return container(extras=(Entry("notes.txt", b"an extra member\n", extra=overrun),))
+
+
+@case("reject/zip64-record-length-inconsistent")
+def _() -> bytes:
+    """A Zip64 container whose Zip64 end of central directory record states a
+    size eight bytes larger than the record, so it claims to run over its own
+    locator.
+
+    SPEC 2.1: the Zip64 records are structure and must be readable whole.
+    """
+    data = bytearray(container(zip64=True))
+    z64 = data.find(struct.pack("<I", SIG_ZIP64_EOCD))
+    size = struct.unpack_from("<Q", data, z64 + 4)[0]
+    struct.pack_into("<Q", data, z64 + 4, size + 8)
+    return bytes(data)
+
+
+@case("reject/flyleaf-runs-into-central-directory")
+def _() -> bytes:
+    """The flyleaf is the last member, and both its records give it six bytes
+    more than it has, so its data runs on into the start of the central
+    directory. Its CRC-32 is recomputed over those bytes, so the flyleaf is
+    read whole and matches.
+
+    SPEC 2.2: a flyleaf whose bytes are read whole and match their CRC-32 has
+    been read, wherever in the file they lie, so the verdict is not
+    undetermined. The six bytes are the directory's signature and a version,
+    which TOML does not allow even in a comment, so the flyleaf is not valid
+    TOML and the container is non-conformant.
+    """
+    data = bytearray(container(content_first=True))
+    name = FLYLEAF_NAME.encode()
+    signature = struct.pack("<I", SIG_LOCAL)
+    local = data.index(signature)
+    while data[local + 30:local + 30 + len(name)] != name:
+        local = data.index(signature, local + 1)
+    eocd = data.rfind(struct.pack("<I", SIG_EOCD))
+    directory = struct.unpack_from("<I", data, eocd + 16)[0]
+    central = data.index(struct.pack("<I", SIG_CENTRAL) + b"", directory)
+    while data[central + 46:central + 46 + len(name)] != name:
+        central = data.index(struct.pack("<I", SIG_CENTRAL), central + 1)
+    start = local + 30 + len(name) + struct.unpack_from("<H", data, local + 28)[0]
+    size = directory - start + 6
+    crc = zlib.crc32(bytes(data[start:start + size])) & 0xFFFFFFFF
+    for header, at in ((local, 14), (central, 16)):
+        struct.pack_into("<III", data, header + at, crc, size, size)
+    return bytes(data)
+
+
 @case("reject/archive-preceded-by-data")
 def _() -> bytes:
     """A conformant container with a self-extracting-style stub in front of it.
