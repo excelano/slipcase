@@ -8,12 +8,10 @@ here="$(cd "$(dirname "$0")" && pwd)"
 family="$(cd "$here/../.." && pwd)"
 
 windows=""
-mac=""
 for arg in "$@"; do
     case "$arg" in
         --windows) windows=winwork ;;
-        --mac) mac=macmini ;;
-        *) echo "usage: check-installed.sh [--windows] [--mac]" >&2; exit 2 ;;
+        *) echo "usage: check-installed.sh [--windows]" >&2; exit 2 ;;
     esac
 done
 
@@ -166,7 +164,7 @@ desktop() {
 }
 
 mkdir -p "$work/empty"
-desktop slipcase-open slipcase-open ""
+desktop slipcase-desktop slipcase-open ""
 desktop slipcase-desktop slipcase-desktop "$cases/accept/minimal.slpc"
 desktop slipcase-query slipcase-query "$work/empty"
 desktop slipcase-fileroom slipcase-fileroom "$work/records"
@@ -224,15 +222,16 @@ LIST
         version="$(win "powershell -NoProfile -Command \"(Get-AppxPackage $name).Version\"")"
         if [[ "$version" != "$(released "$package").0" ]]; then
             fail "$package: the Microsoft Store installs ${version:-nothing}, not $(released "$package")"
-        elif [[ "$image" == slipcase-open ]]; then
-            local said
-            said="$(win "powershell -NoProfile -ExecutionPolicy Bypass -File slpc-installed\\alias.ps1 $image")"
-            if [[ "$(head -n 1 <<< "$said")" == "$image $(released "$package")" && "$(tail -n 1 <<< "$said")" == "exit 0 " ]]; then
-                echo "ok    $package $version: the Store build runs --version and policy"
-            else
-                fail "$package $version: the Store build fails --version or policy: $(head -n 1 <<< "$said")"
-            fi
         else
+            if [[ "$package" == slipcase-desktop ]]; then
+                local said
+                said="$(win "powershell -NoProfile -ExecutionPolicy Bypass -File slpc-installed\\alias.ps1 slipcase-open")"
+                if [[ "$(head -n 1 <<< "$said")" == "slipcase-open $(released "$package")" && "$(tail -n 1 <<< "$said")" == "exit 0 " ]]; then
+                    echo "ok    $package $version: the Store build's slipcase-open runs --version and policy"
+                else
+                    fail "$package $version: the Store build's slipcase-open fails --version or policy: $(head -n 1 <<< "$said")"
+                fi
+            fi
             local seen
             seen="$(win "powershell -NoProfile -ExecutionPolicy Bypass -File slpc-installed\\launch.ps1 $family $app $image")"
             if [[ "$seen" == window$'\t'* ]]; then
@@ -243,7 +242,6 @@ LIST
         fi
         [[ -n "$had" ]] || win "powershell -NoProfile -Command \"Get-AppxPackage $name | Remove-AppxPackage\"" > /dev/null || true
     done <<'LIST'
-9P5M97FB1HDW Excelano.SlipcaseOpen_nbxmgv0sk86m4 SlipcaseOpen slipcase-open slipcase-open
 9MVPSVT3ZV3V Excelano.Slipcase_nbxmgv0sk86m4 Slipcase slipcase-desktop slipcase-desktop
 9NCPS73RST80 Excelano.SlipcaseQuery_nbxmgv0sk86m4 SlipcaseQuery slipcase-query slipcase-query
 9NLMJV0K4HSQ Excelano.SlipcaseFileroom_nbxmgv0sk86m4 SlipcaseFileroom slipcase-fileroom slipcase-fileroom
@@ -251,39 +249,7 @@ LIST
     win 'rmdir /s /q slpc-installed' || true
 }
 
-on_mac() {
-    local host="$1" version
-    version="$(released slipcase-open)"
-    local said
-    said="$(ssh "$host" bash -s -- "$version" <<'MAC' 2>&1
-set -u
-version="$1"
-dir="$(mktemp -d)"
-trap 'rm -rf "$dir"' EXIT
-cd "$dir"
-curl -sSfLo open.zip "https://github.com/excelano/slipcase-open/releases/download/v$version/slipcase-open-$version-macos.zip" || { echo "FAIL  no zip for $version"; exit; }
-unzip -q open.zip
-app="Slipcase Open.app"
-codesign --verify --deep --strict "$app" 2> /dev/null && echo "ok    signature" || echo "FAIL  signature"
-spctl --assess --type execute -vv "$app" 2>&1 | grep -q 'source=Notarized Developer ID' && echo "ok    notarized" || echo "FAIL  Gatekeeper does not accept it as notarized"
-xcrun stapler validate "$app" > /dev/null 2>&1 && echo "ok    stapled" || echo "FAIL  no stapled ticket"
-for f in "$app"/Contents/MacOS/*; do
-    [[ "$(lipo -archs "$f")" == "x86_64 arm64" ]] && echo "ok    ${f##*/} is universal" || echo "FAIL  ${f##*/} is $(lipo -archs "$f")"
-done
-[[ "$("$app/Contents/MacOS/slipcase-open" --version)" == "slipcase-open $version" ]] && echo "ok    --version" || echo "FAIL  --version"
-"$app/Contents/MacOS/slipcase-open" policy > /dev/null && echo "ok    policy" || echo "FAIL  policy"
-MAC
-)"
-    while IFS= read -r line; do
-        case "$line" in
-            ok*) echo "ok    slipcase-open $version macOS zip: ${line#ok    }" ;;
-            *) fail "slipcase-open $version macOS zip: ${line#FAIL  }" ;;
-        esac
-    done <<< "$said"
-}
-
 [[ -z "$windows" ]] || on_windows "$windows"
-[[ -z "$mac" ]] || on_mac "$mac"
 
 if (( failures )); then
     echo "$failures failure(s)"
