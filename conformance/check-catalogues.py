@@ -23,7 +23,7 @@ import sys
 import tempfile
 
 FAMILY = pathlib.Path(__file__).resolve().parent.parent.parent
-APPS = ["slipcase-desktop", "slipcase-open", "slipcase-query", "slipcase-fileroom"]
+APPS = ["slipcase-desktop", "slipcase-desktop/slipcase-open", "slipcase-query", "slipcase-fileroom"]
 PLACEHOLDER = re.compile(r"\{\{|\}\}|\{[^{}]*\}")
 ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\", "r": "\r"}
 

@@ -42,9 +42,8 @@ step "slpc-rust" "$family/slpc-rust" cargo test --quiet --workspace
 step "slipql" "$family/slipql" cargo test --quiet
 step "fileroom" "$family/fileroom" cargo test --quiet --workspace --all-features
 step "flyleaf" "$family/flyleaf" cargo test --quiet --workspace
-step "slipcase-desktop" "$family/slipcase-desktop" cargo test --quiet --all-features
-step "slipcase-open" "$family/slipcase-open" cargo test --quiet
-step "slipcase-open, notification signature" "$family/slipcase-open" \
+step "slipcase-desktop" "$family/slipcase-desktop" cargo test --quiet --workspace --all-features
+step "slipcase-open, notification signature" "$family/slipcase-desktop/slipcase-open" \
     dbus-run-session -- sh -c 'python3 "$1" & service=$!; sleep 1
         cargo test --quiet --lib notifications_reach_a_real_service -- --ignored; status=$?
         kill "$service"; exit "$status"' sh "$here/notification-service.py"
